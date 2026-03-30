@@ -13,6 +13,7 @@ const TelaExpertise = () => {
   const [atorId, setAtorId] = useState('');
   const [mensagem, setMensagem] = useState('');
 
+  const [editandoId, setEditandoId] = useState(null);
   const [expertiseSelecionada, setExpertiseSelecionada] = useState(null);
   const [mostrarInativos, setMostrarInativos] = useState(false);
 
@@ -39,21 +40,48 @@ const TelaExpertise = () => {
     }
   };
 
+  const limparFormulario = () => {
+    setEditandoId(null);
+    setPesquisadorResponsavel('');
+    setAreaConhecimento('');
+    setAreaCnpq('');
+    setLinkLattes('');
+    setAtorId('');
+  };
+
+  const prepararEdicao = (exp) => {
+    setEditandoId(exp.id);
+    setPesquisadorResponsavel(exp.pesquisador_responsavel);
+    setAreaConhecimento(exp.area_conhecimento);
+    setAreaCnpq(exp.area_cnpq);
+    setLinkLattes(exp.link_lattes || '');
+    setAtorId(exp.ator_id);
+    setMensagem('');
+    setExpertiseSelecionada(null);
+  };
+
   const salvarExpertise = async (e) => {
     e.preventDefault();
+    const payload = {
+      area_conhecimento: areaConhecimento,
+      area_cnpq: areaCnpq,
+      pesquisador_responsavel: pesquisadorResponsavel,
+      link_lattes: linkLattes,
+      ator_id: parseInt(atorId)
+    };
+
     try {
-      await api.post('/expertises', {
-        area_conhecimento: areaConhecimento,
-        area_cnpq: areaCnpq,
-        pesquisador_responsavel: pesquisadorResponsavel,
-        link_lattes: linkLattes,
-        ator_id: parseInt(atorId)
-      });
-      setMensagem('Investigador registado com sucesso!');
-      setPesquisadorResponsavel(''); setAreaConhecimento(''); setAreaCnpq(''); setLinkLattes(''); setAtorId('');
+      if (editandoId) {
+        await api.put(`/expertises/${editandoId}`, payload);
+        setMensagem('Investigador atualizado com sucesso!');
+      } else {
+        await api.post('/expertises', payload);
+        setMensagem('Investigador registado com sucesso!');
+      }
+      limparFormulario();
       carregarExpertises();
     } catch (error) {
-      setMensagem('Erro ao guardar a expertise.');
+      setMensagem(error.response?.data?.detail || 'Erro ao guardar a expertise.');
     }
   };
 
@@ -93,6 +121,7 @@ const TelaExpertise = () => {
           onClick={() => {
             setMostrarInativos(!mostrarInativos);
             setExpertiseSelecionada(null);
+            limparFormulario();
           }}
           style={{ 
             padding: '10px 15px', 
@@ -121,7 +150,17 @@ const TelaExpertise = () => {
               <input type="text" placeholder="Área de Conhecimento" value={areaConhecimento} onChange={(e) => setAreaConhecimento(e.target.value)} required style={{ flex: '1 1 45%', padding: '8px' }} />
               <input type="text" placeholder="Área CNPq" value={areaCnpq} onChange={(e) => setAreaCnpq(e.target.value)} required style={{ flex: '1 1 45%', padding: '8px' }} />
               <input type="url" placeholder="Link do Currículo Lattes (Opcional)" value={linkLattes} onChange={(e) => setLinkLattes(e.target.value)} style={{ flex: '1 1 100%', padding: '8px' }} />
-              <button type="submit" style={{ flex: '1 1 100%', padding: '10px', backgroundColor: '#28a745', color: 'white', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>Registar Investigador</button>
+              
+              <div style={{ flex: '1 1 100%', display: 'flex', gap: '10px' }}>
+                <button type="submit" style={{ flex: 1, padding: '10px', backgroundColor: '#28a745', color: 'white', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>
+                  {editandoId ? 'Atualizar Investigador' : 'Registar Investigador'}
+                </button>
+                {editandoId && (
+                  <button type="button" onClick={limparFormulario} style={{ flex: 1, padding: '10px', backgroundColor: '#6c757d', color: 'white', border: 'none', cursor: 'pointer', fontWeight: 'bold' }}>
+                    Cancelar
+                  </button>
+                )}
+              </div>
             </form>
           )}
 
@@ -150,6 +189,9 @@ const TelaExpertise = () => {
                       </button>
                     ) : (
                       <>
+                        <button onClick={() => prepararEdicao(exp)} style={{ padding: '5px 10px', backgroundColor: '#ffc107', color: 'black', border: 'none', cursor: 'pointer', borderRadius: '3px' }}>
+                          Editar
+                        </button>
                         <button onClick={() => setExpertiseSelecionada(exp.id)} style={{ padding: '5px 10px', backgroundColor: '#17a2b8', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '3px' }}>
                           Abrir Portfólio
                         </button>
